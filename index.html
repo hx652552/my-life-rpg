@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#080a18" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>为你留的最后一圈</title>
+  <link rel="stylesheet" href="style.css?v=3" />
+</head>
+<body>
+  <div id="app">
+    <div id="stage" class="stage" aria-label="为你留的最后一圈">
+      <!-- Dual crossfading still layers (M00 real photos, W01–W04 waiting frames, END frame) -->
+      <div class="media-layer" id="layerA">
+        <img id="imgA" alt="" draggable="false" />
+      </div>
+      <div class="media-layer" id="layerB">
+        <img id="imgB" alt="" draggable="false" />
+      </div>
+
+      <!-- Dual ping-pong video players for zero-black-frame transitions & instant preloading -->
+      <video id="vidA" class="video-layer" playsinline webkit-playsinline muted preload="auto"></video>
+      <video id="vidB" class="video-layer" playsinline webkit-playsinline muted preload="auto"></video>
+
+      <!-- Subtle vignette & soft light bloom -->
+      <div id="vignette" class="vignette"></div>
+      <div id="flashLayer" class="flash-layer"></div>
+
+      <!-- High-DPI Canvas for ambient stardust, W01 swipe trail, W02 spin halo, W03 bursts, W04 flame lean -->
+      <canvas id="fxCanvas" class="fx-canvas"></canvas>
+
+      <!-- Subtitles (never blocking face, wand, ponies, or candle flames) -->
+      <div id="subtitleWrap" class="subtitle-wrap">
+        <p id="subtitleText" class="subtitle-text"></p>
+      </div>
+
+      <!-- Slow-network graceful recovery pill (only appears if video buffers > 2.5s or fails) -->
+      <div id="loadingPill" class="loading-pill hidden">
+        <span id="loadingText">正在点亮下一段星光…</span>
+        <button id="btnRetryPlay" class="retry-btn hidden" type="button">轻触继续</button>
+      </div>
+
+      <!-- START Cover -->
+      <section id="screenStart" class="overlay-screen active">
+        <div class="start-inner">
+          <div class="star-emblem" aria-hidden="true">✦</div>
+          <p class="start-kicker">A FAIRY TALE KEPT FOR YOU</p>
+          <h1 class="start-title">为你留的最后一圈</h1>
+          <p class="start-sub">有人催你长大，但我想为你留着一点童话。</p>
+          <button id="btnStart" class="magic-btn" type="button">
+            <span class="btn-label">打开童话</span>
+          </button>
+          <p class="start-hint">建议开启声音，轻触屏幕进入</p>
+        </div>
+      </section>
+
+      <!-- W01: Swipe wand stardust toward carousel (on A03) -->
+      <section id="uiW01" class="interact-ui">
+        <div class="prompt-pill" id="w01Prompt">用手指划过星光，唤醒它们。</div>
+        <button id="w01WandHotspot" class="hotspot hotspot-wand" type="button" aria-label="轻触魔法棒唤醒木马">
+          <span class="pulse-ring"></span>
+        </button>
+        <div id="w01GuideArc" class="guide-arc" aria-hidden="true">
+          <svg viewBox="0 0 360 640" preserveAspectRatio="none">
+            <path d="M 96 440 Q 146 285 204 166" class="guide-path" />
+          </svg>
+        </div>
+      </section>
+
+      <!-- W02: Swipe / spin the carousel (on C06B_E) -->
+      <section id="uiW02" class="interact-ui">
+        <div class="prompt-pill" id="w02Prompt">让木马转起来，完成你的最后一圈。</div>
+        <div class="spin-meter">
+          <div class="spin-meter-track">
+            <div id="w02ProgressFill" class="spin-meter-fill"></div>
+          </div>
+        </div>
+        <button id="w02FallbackBtn" class="subtle-action-btn hidden" type="button">轻触木马，帮它转动</button>
+      </section>
+
+      <!-- W03: Touch all 3 ponies (pixel-calibrated to C10A_E.jpeg) -->
+      <section id="uiW03" class="interact-ui">
+        <div class="prompt-pill" id="w03Prompt">轻轻碰一碰它们（<span id="w03Count">0</span>/3）</div>
+        <button class="pony-hotspot" data-pony="red" style="left: 46%; top: 63%; width: 20%; height: 22%;" type="button" aria-label="轻碰小红马">
+          <span class="pony-ring pony-ring-red"></span>
+        </button>
+        <button class="pony-hotspot" data-pony="black" style="left: 63%; top: 65%; width: 20%; height: 22%;" type="button" aria-label="轻碰小黑马">
+          <span class="pony-ring pony-ring-black"></span>
+        </button>
+        <button class="pony-hotspot" data-pony="white" style="left: 84%; top: 66%; width: 20%; height: 22%;" type="button" aria-label="轻碰小白马">
+          <span class="pony-ring pony-ring-white"></span>
+        </button>
+        <button id="w03FallbackBtn" class="subtle-action-btn hidden" type="button">继续童话</button>
+      </section>
+
+      <!-- W04: Make a wish & blow out the 3 candles (pixel-calibrated to C12B_E.jpeg) -->
+      <section id="uiW04" class="interact-ui">
+        <div id="w04WishPanel" class="wish-panel">
+          <div class="prompt-pill">闭上眼，许个愿望。</div>
+          <button id="btnWishReady" class="magic-btn magic-btn-sm" type="button">
+            <span class="btn-label">我许好愿了</span>
+          </button>
+        </div>
+
+        <div id="w04BlowPanel" class="wish-panel hidden">
+          <div class="prompt-pill" id="w04BlowPrompt">轻轻吹一口气，吹灭三支蜡烛。</div>
+          <div class="breath-meter" id="breathMeter">
+            <div id="breathFill" class="breath-fill"></div>
+          </div>
+          <button id="w04CandleTouch" class="candle-touch-zone hidden" type="button" aria-label="轻按烛光熄灭蜡烛">
+            <span>轻按烛光，帮它熄灭</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- END Screen: Floating in the open starry night sky of C16A_E -->
+      <section id="screenEnd" class="overlay-screen end-screen">
+        <div class="end-lines">
+          <p class="end-line end-highlight" data-delay="1200">生日快乐。</p>
+          <p class="end-line end-gap" data-delay="3600">愿你长大的每一年，都还能做自己的童话。</p>
+        </div>
+      </section>
+
+      <!-- Subtle Mute button (top-right safe area) -->
+      <button id="btnMute" class="icon-btn hidden" type="button" aria-label="声音开关" title="声音开关">♪</button>
+
+      <!-- Director Debug Bar (only enabled via ?debug=1) -->
+      <aside id="debugBar" class="debug-bar hidden">
+        <div class="debug-row">
+          <span id="debugStateLabel">START</span>
+          <span id="debugShotLabel">—</span>
+          <button id="debugReplay" type="button">重播</button>
+        </div>
+        <div class="debug-jumps">
+          <button data-jump="M00">M00</button>
+          <button data-jump="C01">C01</button>
+          <button data-jump="C04">C04</button>
+          <button data-jump="W01">W01</button>
+          <button data-jump="C05">C05</button>
+          <button data-jump="W02">W02</button>
+          <button data-jump="C07">C07</button>
+          <button data-jump="C08">C08</button>
+          <button data-jump="W03">W03</button>
+          <button data-jump="C12">C12</button>
+          <button data-jump="W04">W04</button>
+          <button data-jump="C13">C13</button>
+          <button data-jump="C15">C15</button>
+          <button data-jump="C16">C16</button>
+          <button data-jump="END">END</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="audio.js?v=3"></script>
+  <script src="story.js?v=3"></script>
+</body>
+</html>
